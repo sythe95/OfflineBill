@@ -128,6 +128,8 @@ Output path: `build/app/outputs/flutter-apk/app-release.apk`
 
 The release build uses the local Android debug key by default. To sign for distribution, configure `android/key.properties` with your release keystore. Keep both files local.
 
+When publishing an APK under GPLv3, provide the corresponding source for that exact build using a GPLv3 redistribution option. See [LICENSE](../LICENSE), section 6.
+
 ---
 
 ## 8. Offline-First Security & Permissions Policy

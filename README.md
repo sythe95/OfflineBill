@@ -97,3 +97,7 @@ flutter build apk --debug
 ```
 
 For more details, see [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md).
+
+## License
+
+OfflineBill is licensed under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Bundled fonts and other third-party components retain their respective licenses.

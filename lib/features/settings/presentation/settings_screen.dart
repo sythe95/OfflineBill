@@ -342,14 +342,14 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: const Text('Open-Source Licenses'),
-            subtitle: const Text('Third-party packages and bundled Roboto font license'),
+            subtitle: const Text('OfflineBill, third-party packages, and bundled fonts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               showLicensePage(
                 context: context,
                 applicationName: AppConfig.appDisplayName,
                 applicationVersion: 'v${AppConfig.appVersion}',
-                applicationLegalese: '100% offline-first invoicing app. No accounts or telemetry.',
+                applicationLegalese: 'OfflineBill is licensed under GPLv3 only. It comes with no warranty to the extent permitted by law.',
               );
             },
           ),
