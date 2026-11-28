@@ -1,102 +1,62 @@
-# OfflineBill
+<div align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="88" height="88" alt="OfflineBill app icon">
+  <h1>OfflineBill</h1>
+  <p><strong>Offline GST invoicing for Android</strong></p>
+  <p>Make professional invoices, record payments, and see what each customer owes.</p>
+  <p>
+    <a href="#invoice-preview">Invoice preview</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#run-from-source">Run from source</a> ·
+    <a href="#license">GPLv3</a>
+  </p>
+</div>
 
-An offline-first, privacy-focused mobile invoicing application for Android, built with Flutter, Dart, Riverpod, GoRouter, and Drift (SQLite).
+OfflineBill is built for small businesses and freelancers in India. The app stores customer and billing records on the device and works without an account or an internet connection.
 
----
+## Invoice preview
 
-## Overview
+Four A4 layouts with customer details, GST breakdowns, Indian number formatting, and amounts in words. A drawn business signature appears when one is set.
 
-OfflineBill is designed for small business owners and freelancers to create and manage professional invoices, track manual payment receipts, and issue localized PDF documents entirely offline on Android devices. OfflineBill supports GST invoice calculations, A4 PDF templates with drawn signatures, customer statements, payment tracking, and encrypted local backups. The app runs without an account or internet access.
+<img src="docs/images/invoice-layouts.png" width="760" alt="Sample invoices in Business Invoice, Service Invoice, Violet Tax Register, and Trade Invoice layouts">
 
----
+*Illustrative invoices with sample data.*
 
-## Architecture & Documentation
+## Features
 
-All technical decisions, schemas, and guidelines are defined in `docs/`:
+| Workflow | What you can do |
+| --- | --- |
+| **Invoices** | Draft, issue, print, and share A4 PDFs. Choose GST-inclusive or GST-exclusive pricing and set rates and HSN/SAC by item. |
+| **Payments** | Record cash, bank transfer, UPI, and other receipts. Track partial payments, balances due, and overdue invoices. |
+| **Customer statements** | Review invoices, receipts, cancellations, and payment reversals. Filter by date, transaction type, payment method, or reference. |
+| **Customer and item catalogues** | Save reusable contact, billing, and item details for the next invoice. |
+| **Backup and restore** | Export a passphrase-protected backup and restore it locally. |
 
-### Planning & Architecture
-- [`PRD.md`](docs/planning/PRD.md) — Product Requirements Document (P0 scope, principles, user journeys).
-- [`ARCHITECTURE.md`](docs/planning/ARCHITECTURE.md) — Feature-first modular monolith architecture, layers, boundaries.
-- [`DATABASE_SCHEMA.md`](docs/planning/DATABASE_SCHEMA.md) — SQLite / Drift relational schema, tables, constraints, integer paise math.
-- [`INVOICE_ENGINE.md`](docs/planning/INVOICE_ENGINE.md) — Pure Dart financial calculation rules, rounding, discount allocation, test vectors.
-- [`UI_UX_GUIDELINES.md`](docs/planning/UI_UX_GUIDELINES.md) — Material 3 visual system, four-tab navigation, forms, layouts.
-- [`DEVELOPMENT_ROADMAP.md`](docs/planning/DEVELOPMENT_ROADMAP.md) — Phased milestone plan from M0 (foundation) through M9 (release hardening).
-- [`TECHNICAL_DECISIONS.md`](docs/planning/TECHNICAL_DECISIONS.md) — Architecture decision log and trade-off rationales.
+## Run from source
 
-### Development & Setup
-- [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md) — Detailed guide on SDK prerequisites, dependencies, testing, building APKs, and code generation.
+Use Flutter, JDK 17, and the Android SDK. See the [development setup guide](docs/DEVELOPMENT_SETUP.md) for toolchain versions and signing.
 
----
-
-## Project Structure
-
-```text
-offline_bill/
-├── android/                 # Android native project (compileSdk 36, minSdk 24)
-├── assets/                  # Application assets (bundled fonts, static resources)
-├── docs/                    # Architecture, planning, and setup documents
-│   ├── planning/
-│   └── research/
-├── lib/
-│   ├── app/                 # Entry point, bootstrap, GoRouter, theme
-│   │   ├── app.dart
-│   │   ├── bootstrap.dart
-│   │   ├── router.dart
-│   │   └── theme/
-│   ├── core/                # Core domain primitives, config, errors, logging
-│   │   ├── config/
-│   │   ├── dates/           # AppDate calendar date value object
-│   │   ├── errors/
-│   │   ├── ids/             # UUID generator interface and implementation
-│   │   ├── logging/
-│   │   ├── money/           # Money (integer paise) arithmetic & rounding
-│   │   └── quantity/        # Quantity (milli-units) arithmetic & parsing
-│   ├── database/            # Drift SQLite database, schema tables, type converters
-│   │   ├── app_database.dart
-│   │   ├── connection.dart
-│   │   ├── converters/
-│   │   └── schema/
-│   ├── features/            # Feature modules (domain/application/data/presentation)
-│   │   ├── business_profile/ # Profile and sequence management
-│   │   ├── customers/       # Customer directory, search, CRUD, soft-archive
-│   │   ├── invoices/        # Invoices: drafts, atomic numbering (INV-000001), snapshot freezing, issue, cancellation
-│   │   ├── services/        # Service catalogue, rates, units, soft-archive
-│   │   └── settings/        # Theme mode and app preferences
-│   ├── shared/              # Shared widgets, formatters, and utilities
-│   │   └── pdf/             # Offline A4 PDF renderer, filename sanitization, share/print service
-│   └── main.dart            # Application main entry point
-├── test/
-│   ├── unit/                # Unit tests (money, quantity, dates, invoice engine)
-│   └── widget/              # Widget smoke and navigation tests
-└── pubspec.yaml             # Pinned Flutter/Dart dependencies
-```
-
----
-
-## Quick Start
-
-### 1. Run Flutter Diagnostics
-```bash
-flutter doctor -v
-```
-
-### 2. Install Dependencies
-```bash
+```sh
 flutter pub get
+flutter run
 ```
 
-### 3. Run Static Analysis & Tests
-```bash
+To verify the source and build a release-mode APK:
+
+```sh
 flutter analyze
 flutter test
+flutter build apk --release
 ```
 
-### 4. Build Debug APK
-```bash
-flutter build apk --debug
-```
+The APK is generated at `build/app/outputs/flutter-apk/app-release.apk`. The build uses Android debug signing unless a release keystore is configured.
 
-For more details, see [`DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md).
+## Project docs
+
+- [Architecture](docs/planning/ARCHITECTURE.md)
+- [Invoice calculation rules](docs/planning/INVOICE_ENGINE.md)
+- [Database schema](docs/planning/DATABASE_SCHEMA.md)
+
+The app is built with Flutter, Dart, Riverpod, GoRouter, and Drift over SQLite. Currency calculations use integer paise.
 
 ## License
 
