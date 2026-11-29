@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:offline_bill/core/errors/error_copy.dart';
 import 'package:offline_bill/core/money/money.dart';
+import 'package:offline_bill/features/backup/application/backup_reminders.dart';
 import 'package:offline_bill/features/business_profile/application/business_profile_providers.dart';
 import 'package:offline_bill/features/dashboard/application/dashboard_providers.dart';
 import 'package:offline_bill/features/invoices/application/invoice_providers.dart';
@@ -25,6 +26,7 @@ class HomeScreen extends ConsumerWidget {
     final summaryAsync = ref.watch(dashboardSummaryProvider);
 
     final businessName = profileAsync.value?.businessName;
+    final reminder = ref.watch(backupReminderStatusProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -94,6 +96,17 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  if (businessName != null && reminder != null && reminder.due && !reminder.notificationsAllowed)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.shield_outlined),
+                        title: const Text('Backup is due'),
+                        subtitle: const Text('Create an encrypted copy and save it outside this phone.'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.pushNamed('backup-restore'),
+                      ),
+                    ),
 
                   // Total Billed Summary Card
                   Card(

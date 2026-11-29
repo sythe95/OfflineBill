@@ -11,7 +11,6 @@ import 'package:offline_bill/features/customers/application/customer_providers.d
 import 'package:offline_bill/features/dashboard/application/dashboard_providers.dart';
 import 'package:offline_bill/features/invoices/application/invoice_providers.dart';
 import 'package:offline_bill/features/services/application/service_providers.dart';
-import 'package:offline_bill/shared/pdf/pdf_providers.dart';
 
 /// Provider for [BackupCrypto] using AES-256-GCM.
 final backupCryptoProvider = Provider<BackupCrypto>((ref) {
@@ -20,8 +19,7 @@ final backupCryptoProvider = Provider<BackupCrypto>((ref) {
 
 /// Provider for [BackupFileService] handling document picker and export.
 final backupFileServiceProvider = Provider<BackupFileService>((ref) {
-  final shareService = ref.watch(shareServiceProvider);
-  return PlatformBackupFileService(shareService);
+  return const PlatformBackupFileService();
 });
 
 /// Provider for [BackupRepository].
@@ -92,8 +90,10 @@ class BackupControllerNotifier extends Notifier<BackupUiState> {
       final dateStr = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
       final filename = 'OfflineBill_Backup_$dateStr.obak';
 
-      await fileService.exportBackupFile(backupBytes, filename);
-      state = BackupExportSuccessState(filename: filename);
+      final offered = await fileService.exportBackupFile(backupBytes, filename);
+      state = offered
+          ? BackupExportSuccessState(filename: filename)
+          : const BackupErrorState(message: 'Could not open the backup share sheet.');
     } catch (e) {
       state = BackupErrorState(message: e.toString());
     }

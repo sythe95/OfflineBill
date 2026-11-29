@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:offline_bill/features/backup/application/backup_providers.dart';
+import 'package:offline_bill/features/backup/application/backup_reminders.dart';
 
 /// Screen allowing users to create encrypted backups and restore data safely.
 ///
@@ -27,6 +29,114 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   final _restoreFormKey = GlobalKey<FormState>();
   final _restorePassphraseController = TextEditingController();
   bool _obscureRestorePassphrase = true;
+  bool _updatingReminders = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        final status = await ref.read(backupReminderStatusProvider.future);
+        if (mounted && status != null && status.enabled && !status.notificationsAllowed) {
+          await _requestNotificationPermission();
+        }
+      } on PlatformException {
+        _showReminderError();
+      }
+    });
+  }
+
+  Future<void> _requestNotificationPermission() async {
+    await backupPlatformChannel.invokeMethod<Object?>('requestNotificationPermission');
+    if (mounted) ref.invalidate(backupReminderStatusProvider);
+  }
+
+  Future<void> _updateReminders({required bool enabled, required bool monthly}) async {
+    setState(() => _updatingReminders = true);
+    try {
+      await backupPlatformChannel.invokeMethod<void>('configureReminders', {
+        'enabled': enabled,
+        'monthly': monthly,
+      });
+      if (!mounted) return;
+      final status = await ref.refresh(backupReminderStatusProvider.future);
+      if (mounted && enabled && status?.notificationsAllowed == false) {
+        await _requestNotificationPermission();
+      }
+    } on PlatformException {
+      _showReminderError();
+    } finally {
+      if (mounted) setState(() => _updatingReminders = false);
+    }
+  }
+
+  Future<void> _openNotificationSettings() async {
+    try {
+      await backupPlatformChannel.invokeMethod<void>('openNotificationSettings');
+    } on PlatformException {
+      _showReminderError();
+    }
+  }
+
+  void _showReminderError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not update backup reminders. Please try again.')),
+    );
+  }
+
+  Widget _buildReminderSettings(BackupReminderStatus status) {
+    final lastShared = status.lastShared;
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            title: const Text('Backup reminders'),
+            value: status.enabled,
+            onChanged: _updatingReminders
+                ? null
+                : (enabled) => _updateReminders(enabled: enabled, monthly: status.monthly),
+          ),
+          ListTile(
+            title: const Text('Frequency'),
+            trailing: DropdownButton<bool>(
+              value: status.monthly,
+              items: const [
+                DropdownMenuItem(value: false, child: Text('Weekly')),
+                DropdownMenuItem(value: true, child: Text('Monthly')),
+              ],
+              onChanged: !status.enabled || _updatingReminders
+                  ? null
+                  : (monthly) {
+                      if (monthly != null) _updateReminders(enabled: true, monthly: monthly);
+                    },
+            ),
+          ),
+          if (status.enabled && !status.notificationsAllowed)
+            ListTile(
+              leading: const Icon(Icons.notifications_off_outlined),
+              title: const Text('Notifications blocked'),
+              subtitle: TextButton(
+                onPressed: _openNotificationSettings,
+                child: const Text('Open Android settings'),
+              ),
+            ),
+          if (status.due)
+            const ListTile(
+              leading: Icon(Icons.shield_outlined),
+              title: Text('Backup is due'),
+              subtitle: Text('Create an encrypted copy and save it outside this phone.'),
+            ),
+          if (lastShared != null)
+            ListTile(
+              title: const Text('Last opened backup share sheet'),
+              subtitle: Text(MaterialLocalizations.of(context).formatMediumDate(lastShared)),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -101,6 +211,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Continue issuing invoices in this series on one phone only. '
+                  'If you issued invoices after this backup was made, check the last number issued before billing again.',
+                ),
               ],
             ),
           ),
@@ -156,16 +271,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final uiState = ref.watch(backupControllerProvider);
+    final reminders = ref.watch(backupReminderStatusProvider).value;
 
     ref.listen<BackupUiState>(backupControllerProvider, (prev, next) {
       if (next is BackupInspectionReadyState) {
         _showInspectionDialog(context, next);
       } else if (next is BackupExportSuccessState) {
+        ref.invalidate(backupReminderStatusProvider);
         _createPassphraseController.clear();
         _confirmPassphraseController.clear();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Encrypted backup exported: ${next.filename}'),
+            content: const Text('Encrypted backup ready to share. Save a copy outside this phone.'),
             backgroundColor: Colors.green.shade800,
           ),
         );
@@ -198,6 +315,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
+              if (reminders != null) ...[
+                _buildReminderSettings(reminders),
+                const SizedBox(height: 16),
+              ],
               // SECTION 1: CREATE BACKUP
               Card(
                 elevation: 0,

@@ -9,10 +9,10 @@ class AppConfig {
   static const String applicationId = 'com.offlinebill.app';
 
   /// Semantic version string.
-  static const String appVersion = '1.3.1';
+  static const String appVersion = '1.3.2';
 
   /// Build number.
-  static const int buildNumber = 5;
+  static const int buildNumber = 7;
 
   /// Minimum supported Android SDK version (Android 7.0 Nougat).
   /// Chosen to support Java 17 / modern language desugaring,

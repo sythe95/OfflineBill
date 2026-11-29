@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:offline_bill/features/backup/application/backup_providers.dart';
+import 'package:offline_bill/features/backup/application/backup_reminders.dart';
 import 'package:offline_bill/features/backup/data/backup_file_service.dart';
 import 'package:offline_bill/features/backup/domain/backup_inspection.dart';
 import 'package:offline_bill/features/backup/domain/backup_repository.dart';
@@ -94,6 +95,64 @@ void main() {
     );
   }
 
+  testWidgets('allows reminders to be disabled and switched to monthly with notifications blocked', (tester) async {
+    final state = <String, Object?>{
+      'enabled': true,
+      'monthly': false,
+      'notificationsAllowed': false,
+      'due': true,
+    };
+    var permissionRequests = 0;
+    var openedSettings = false;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(backupPlatformChannel, (call) async {
+      switch (call.method) {
+        case 'reminderStatus':
+          break;
+        case 'requestNotificationPermission':
+          permissionRequests++;
+          break;
+        case 'configureReminders':
+          state['enabled'] = call.arguments['enabled'];
+          state['monthly'] = call.arguments['monthly'];
+          state['due'] = false;
+          return null;
+        case 'openNotificationSettings':
+          openedSettings = true;
+          return null;
+        default:
+          return null;
+      }
+      return state;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(backupPlatformChannel, null));
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+    final toggle = find.widgetWithText(SwitchListTile, 'Backup reminders');
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(permissionRequests, 1);
+    expect(find.text('Notifications blocked'), findsOneWidget);
+    expect(find.text('Backup is due'), findsOneWidget);
+    await tester.tap(find.text('Open Android settings'));
+    await tester.pumpAndSettle();
+    expect(openedSettings, isTrue);
+
+    await tester.tap(find.text('Weekly'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monthly').last);
+    await tester.pumpAndSettle();
+    expect(state['monthly'], isTrue);
+    expect(find.text('Backup is due'), findsNothing);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(tester.widget<DropdownButton<bool>>(find.byType(DropdownButton<bool>)).onChanged, isNull);
+    expect(find.text('Notifications blocked'), findsNothing);
+  });
+
   testWidgets('renders screen with Create Backup and Restore from Backup cards', (tester) async {
     await tester.pumpWidget(buildTestWidget());
 
@@ -145,7 +204,7 @@ void main() {
     expect(fakeRepo.lastPassphraseUsed, equals('ValidPass123!'));
     expect(fakeFileService.exportedBytes, equals(fakeRepo.createdBackupBytes));
     expect(fakeFileService.exportedFilename?.toLowerCase(), contains('offlinebill_backup_'));
-    expect(find.textContaining('Encrypted backup exported'), findsOneWidget);
+    expect(find.textContaining('Encrypted backup ready to share'), findsOneWidget);
   });
 
   testWidgets('inspects and restores backup upon user confirmation', (tester) async {
@@ -170,6 +229,7 @@ void main() {
     expect(find.text('Confirm Database Restore'), findsOneWidget);
     expect(find.text('Apex Electronics'), findsOneWidget);
     expect(find.text('12'), findsOneWidget); // 12 invoices
+    expect(find.textContaining('Continue issuing invoices in this series on one phone only'), findsOneWidget);
 
     // Tap "Replace & Restore"
     await tester.tap(find.text('Replace & Restore'));

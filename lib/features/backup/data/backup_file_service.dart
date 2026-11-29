@@ -1,28 +1,25 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
-import 'package:offline_bill/shared/pdf/share_service.dart';
+import 'package:offline_bill/features/backup/application/backup_reminders.dart';
 
 /// Service interface for file selection and export operations.
 abstract interface class BackupFileService {
-  /// Prompts the user to pick an existing `.obak` or `.zip` backup archive from storage.
+  /// Prompts the user to pick an encrypted OfflineBill backup from storage.
   Future<({Uint8List bytes, String filename})?> pickBackupFile();
 
   /// Prompts the user to save or share the generated backup archive file.
   Future<bool> exportBackupFile(Uint8List bytes, String filename);
 }
 
-/// Concrete platform implementation using [FilePicker] and [ShareService].
+/// Uses the system document picker and Android's share sheet.
 class PlatformBackupFileService implements BackupFileService {
-  const PlatformBackupFileService(this._shareService);
-
-  final ShareService _shareService;
+  const PlatformBackupFileService();
 
   @override
   Future<({Uint8List bytes, String filename})?> pickBackupFile() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['obak', 'zip'],
-    );
+    // Android's MIME filter can hide .obak files. Restore validates the
+    // selected file's contents before showing the restore preview.
+    final file = await FilePicker.pickFile(type: FileType.any);
 
     if (file == null) {
       return null;
@@ -34,8 +31,10 @@ class PlatformBackupFileService implements BackupFileService {
 
   @override
   Future<bool> exportBackupFile(Uint8List bytes, String filename) async {
-    // Uses platform document share/save chooser without requiring broad storage permissions
-    await _shareService.sharePdf(bytes: bytes, filename: filename);
-    return true;
+    return await backupPlatformChannel.invokeMethod<bool>('shareBackup', {
+          'bytes': bytes,
+          'filename': filename,
+        }) ??
+        false;
   }
 }

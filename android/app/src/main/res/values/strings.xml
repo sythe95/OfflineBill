@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OfflineBill</string>
+    <string name="backup_reminders_channel">Backup reminders</string>
+    <string name="backup_reminder_title">Time to back up OfflineBill</string>
+    <string name="backup_reminder_body">Create an encrypted copy and save it outside this phone.</string>
+    <string name="share_backup">Share encrypted backup</string>
 </resources>

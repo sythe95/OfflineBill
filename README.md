@@ -29,7 +29,9 @@ Four A4 layouts with customer details, GST breakdowns, Indian number formatting,
 | **Payments** | Record cash, bank transfer, UPI, and other receipts. Track partial payments, balances due, and overdue invoices. |
 | **Customer statements** | Review invoices, receipts, cancellations, and payment reversals. Filter by date, transaction type, payment method, or reference. |
 | **Customer and item catalogues** | Save reusable contact, billing, and item details for the next invoice. |
-| **Backup and restore** | Export a passphrase-protected backup and restore it locally. |
+| **Backup and restore** | Share a passphrase-protected `.obak` file and restore it locally. Backup reminders are weekly by default and can be set to monthly or turned off. |
+
+When Android Back would close the app, press it twice within two seconds to exit.
 
 ## Run from source
 

@@ -6,8 +6,8 @@ void main() {
     test('Configures correct application identifiers and defaults', () {
       expect(AppConfig.appDisplayName, equals('OfflineBill'));
       expect(AppConfig.applicationId, equals('com.offlinebill.app'));
-      expect(AppConfig.appVersion, equals('1.3.1'));
-      expect(AppConfig.buildNumber, equals(5));
+      expect(AppConfig.appVersion, equals('1.3.2'));
+      expect(AppConfig.buildNumber, equals(7));
     });
 
     test('Ensures Android SDK requirements match technical decisions', () {
